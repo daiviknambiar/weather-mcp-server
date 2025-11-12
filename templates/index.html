@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Location Lookup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button[type="submit"]:hover {
+            background: #5568d3;
+        }
+
+        button[type="submit"]:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        #results {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-card p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .alert-card {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        .alert-card.severe {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+        }
+
+        .alert-card h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .alert-card.severe h3 {
+            color: #721c24;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .coord-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .coord-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Weather Location Lookup</h1>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('alerts')">Weather Alerts</button>
+                <button class="tab" onclick="switchTab('forecast')">Weather Forecast</button>
+            </div>
+
+            <!-- Weather Alerts Tab -->
+            <div id="alerts-tab" class="tab-content active">
+                <form id="alerts-form">
+                    <div class="form-group">
+                        <label for="state">US State (2-letter code)</label>
+                        <input type="text" id="state" name="state" placeholder="e.g., CA, NY, TX" maxlength="2" required>
+                        <small style="color: #666; margin-top: 5px; display: block;">Enter a 2-letter US state code</small>
+                    </div>
+                    <button type="submit">Get Weather Alerts</button>
+                </form>
+            </div>
+
+            <!-- Weather Forecast Tab -->
+            <div id="forecast-tab" class="tab-content">
+                <form id="forecast-form">
+                    <div class="coord-group">
+                        <div class="form-group">
+                            <label for="latitude">Latitude</label>
+                            <input type="number" id="latitude" name="latitude" step="0.000001" placeholder="e.g., 38.8977" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="longitude">Longitude</label>
+                            <input type="number" id="longitude" name="longitude" step="0.000001" placeholder="e.g., -77.0365" required>
+                        </div>
+                    </div>
+                    <small style="color: #666; margin-bottom: 15px; display: block;">Example: Washington DC = 38.8977, -77.0365</small>
+                    <button type="submit">Get Weather Forecast</button>
+                </form>
+            </div>
+
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(`${tab}-tab`).classList.add('active');
+
+            // Clear results
+            document.getElementById('results').innerHTML = '';
+        }
+
+        // Handle Alerts Form
+        document.getElementById('alerts-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const state = document.getElementById('state').value.trim().toUpperCase();
+            const resultsDiv = document.getElementById('results');
+
+            resultsDiv.innerHTML = '<div class="loading">Loading weather alerts...</div>';
+
+            try {
+                const response = await fetch(`/api/alerts/${state}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    resultsDiv.innerHTML = `<div class="error">${data.error}</div>`;
+                } else if (data.message) {
+                    resultsDiv.innerHTML = `<div class="success">${data.message}</div>`;
+                } else if (data.alerts) {
+                    let html = `<h2 style="margin-bottom: 20px; color: #333;">Active Alerts for ${state}</h2>`;
+                    data.alerts.forEach(alert => {
+                        const isSevere = alert.severity === 'Severe' || alert.severity === 'Extreme';
+                        html += `
+                            <div class="alert-card ${isSevere ? 'severe' : ''}">
+                                <h3>${alert.event}</h3>
+                                <p><strong>Area:</strong> ${alert.area}</p>
+                                <p><strong>Severity:</strong> ${alert.severity}</p>
+                                <p><strong>Description:</strong> ${alert.description}</p>
+                                <p><strong>Instructions:</strong> ${alert.instructions}</p>
+                            </div>
+                        `;
+                    });
+                    resultsDiv.innerHTML = html;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Error fetching alerts: ${error.message}</div>`;
+            }
+        });
+
+        // Handle Forecast Form
+        document.getElementById('forecast-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+            const resultsDiv = document.getElementById('results');
+
+            resultsDiv.innerHTML = '<div class="loading">Loading weather forecast...</div>';
+
+            try {
+                const response = await fetch('/api/forecast', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ latitude, longitude })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    resultsDiv.innerHTML = `<div class="error">${data.error}</div>`;
+                } else if (data.forecasts) {
+                    let html = `<h2 style="margin-bottom: 20px; color: #333;">Weather Forecast</h2>`;
+                    data.forecasts.forEach(forecast => {
+                        html += `
+                            <div class="result-card">
+                                <h3>${forecast.name}</h3>
+                                <p><strong>Temperature:</strong> ${forecast.temperature}°${forecast.temperatureUnit}</p>
+                                <p><strong>Wind:</strong> ${forecast.windSpeed} ${forecast.windDirection}</p>
+                                <p><strong>Forecast:</strong> ${forecast.detailedForecast}</p>
+                            </div>
+                        `;
+                    });
+                    resultsDiv.innerHTML = html;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Error fetching forecast: ${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>
